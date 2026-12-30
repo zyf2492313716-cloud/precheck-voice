@@ -4,9 +4,9 @@
  * Deploy as a Twilio Serverless Function named "voice". Point a phone number's
  * "A call comes in" webhook to https://<service>.twil.io/voice (POST).
  *
- * Trial accounts can use this <Gather input="speech"> loop. Accounts with
- * ConversationRelay enabled can instead point the number at server/conversation-relay.mjs.
- * The classifier and the wording are the same across the browser agent, this phone loop and the relay.
+ * This <Gather input="speech"> loop is a trial-only fallback for local checks. The hackathon
+ * voice path is Twilio ConversationRelay in server/conversation-relay.mjs (webhook /twiml,
+ * WebSocket /ws). The classifier and wording are shared by the browser agent and both phone paths.
  */
 const { classify } = require("./_classifier");
 

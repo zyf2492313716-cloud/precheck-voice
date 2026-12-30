@@ -6,16 +6,14 @@
  * Then set the phone number webhook to https://<host>/twiml (POST).
  */
 import http from "node:http";
-import { createRequire } from "node:module";
 import { WebSocketServer } from "ws";
-
-const require = createRequire(import.meta.url);
-const { _answerFor: answerFor } = require("../twilio/functions/voice.js");
+import { createRelaySession, phraseWithLLM, llmConfigFromEnv } from "./relay-agent.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
 const PUBLIC_HOST = (process.env.PUBLIC_HOST || `localhost:${PORT}`).replace(/^https?:\/\//, "").replace(/\/+$/, "");
 const WS_URL = `wss://${PUBLIC_HOST}/ws`;
 const GREETING = "You have reached PreCheck Voice, an NMPA medical device precheck line. Tell me what your device is and what it is for, in one sentence. This is a first pass, not a regulatory opinion.";
+const LLM = llmConfigFromEnv();
 
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") {
@@ -40,7 +38,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, path: "/ws" });
 
 wss.on("connection", (ws) => {
-  let desc = "";
+  const session = createRelaySession();
   let callSid = "";
   let queue = Promise.resolve();
 
@@ -75,16 +73,16 @@ wss.on("connection", (ws) => {
       const said = String(msg.voicePrompt || "").trim();
       if (!said) return;
       queue = queue.then(async () => {
-        const turn = answerFor(said, desc);
-        desc = turn.desc || desc;
-        await sendText(turn.speech);
+        const turn = session.respond(said);
+        const phrased = await phraseWithLLM(said, turn, LLM).catch(() => "");
+        await sendText(phrased || turn.speech);
       }).catch((err) => console.error("turn failed", callSid, err));
     }
   });
 
-  ws.on("close", () => { desc = ""; });
+  ws.on("close", () => { session.reset(); });
 });
 
 server.listen(PORT, () => {
-  console.log(`PreCheck Voice relay on :${PORT}  twiml -> https://${PUBLIC_HOST}/twiml  ws -> ${WS_URL}`);
+  console.log(`PreCheck Voice relay on :${PORT}  twiml -> https://${PUBLIC_HOST}/twiml  ws -> ${WS_URL}  llm -> ${LLM ? LLM.model : "off (grounded template)"}`);
 });
