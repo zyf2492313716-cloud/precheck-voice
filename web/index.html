@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PreCheck Voice — the NMPA hotline that picks up</title>
+  <meta name="description" content="A voice-first NMPA medical-device precheck agent. Describe a device out loud; hear a grounded first-pass class, catalogue entry and dossier checklist." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 15.5h4l2-5 3.2 11 2.4-6h4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="wordmark">PRECHECK<span class="thin">VOICE</span></span>
+      <span class="rule"></span>
+      <span class="sub">NMPA precheck, answered out loud</span>
+    </div>
+    <div class="top-right">
+      <span class="pill twilio"><span class="dot"></span>Twilio Voice</span>
+      <span class="pill">ConversationRelay-ready</span>
+      <button class="ghost" id="settingsBtn" type="button">Model settings</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="stage-col" aria-label="Voice call controls">
+      <div class="stage">
+        <div class="stage-head">
+          <span class="eyebrow">ON THE LINE</span>
+          <span class="call-timer" id="callTimer">00:00</span>
+        </div>
+        <div class="orb-wrap">
+          <div class="ring r1"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+          <button id="mic" class="mic" type="button" aria-label="Hold a voice call with the precheck agent">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="11" y="5" width="10" height="15" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M7.5 15.5a8.5 8.5 0 0 0 17 0M16 24v4M11.5 28h9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span class="mic-label" id="micLabel">Tap to talk</span>
+          </button>
+        </div>
+        <div class="status-row">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Ready · English or 中文</span>
+          <span class="voice-toggle"><input type="checkbox" id="speakToggle" checked /><label for="speakToggle">Speak replies</label></span>
+        </div>
+        <p class="live" id="live" aria-live="polite">Tap the mic and describe a device in one sentence.</p>
+
+        <div class="how">
+          <div><span class="num">01</span><strong>You talk</strong><span>Web Speech in the browser, or the Twilio line</span></div>
+          <div><span class="num">02</span><strong>It files a tool call</strong><span>classify_device over the NMPA catalogue</span></div>
+          <div><span class="num">03</span><strong>It reads the brief</strong><span>Band, code, confidence and what to file first</span></div>
+        </div>
+
+        <div class="try">
+          <span class="eyebrow">TRY SAYING</span>
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-say="A wearable single-lead ECG patch worn for 14 days that flags atrial fibrillation and streams readings to a clinician dashboard.">ECG patch, 14-day wear</button>
+            <button type="button" class="chip" data-say="I have a smart massage gun for sore muscles.">Smart massage gun</button>
+            <button type="button" class="chip" data-say="What would change the class?">What would change the class?</button>
+            <button type="button" class="chip" data-say="What should I file first?">What do I file first?</button>
+          </div>
+        </div>
+
+        <form class="typebar" id="form" autocomplete="off">
+          <input id="type" type="text" placeholder="Or type what you would say…" aria-label="Message" />
+          <button type="submit" class="send" id="sendBtn">Send</button>
+        </form>
+        <div class="under-bar">
+          <span class="engine" id="engineBadge">Grounded rule engine</span>
+          <button class="text-btn" id="newCall" type="button">New call</button>
+        </div>
+      </div>
+
+      <div class="trace">
+        <div class="trace-head">
+          <span class="eyebrow">LIVE TOOL CALL</span>
+          <span class="trace-latency" id="latency">— ms</span>
+        </div>
+        <pre id="traceBody">classify_device  ·  waiting for a description…</pre>
+      </div>
+    </section>
+
+    <section class="call-col" aria-label="Call transcript and brief">
+      <div class="call-head">
+        <div>
+          <span class="eyebrow">CALL TRANSCRIPT</span>
+          <h1>What the line hears,<br />what the reviewer reads.</h1>
+        </div>
+        <div class="now-card" aria-live="polite">
+          <span class="eyebrow">LATEST FIRST PASS</span>
+          <div class="now-band" id="nowBand">No device yet</div>
+          <div class="now-sub" id="nowSub">The brief appears here as soon as the agent classifies.</div>
+        </div>
+      </div>
+
+      <div class="transcript" id="transcript">
+        <div class="bubble agent opening">
+          <span class="who">PreCheck Voice</span>
+          <p>You've reached the NMPA precheck line. Tell me what the device is and what it's for — one sentence is enough.</p>
+        </div>
+      </div>
+
+      <div class="brief empty" id="brief">
+        <div class="brief-empty">
+          <span class="eyebrow">THE BRIEF</span>
+          <p>Band, catalogue entry, confidence and the first dossier items will be pinned here after the first classification.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>First-pass triage over a 3,022-entry NMPA catalogue snapshot. Not a regulatory opinion, not medical or legal advice.</span>
+    <span>Speech runs in your browser (Web Speech API) or over the Twilio voice line.</span>
+  </footer>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog">
+      <span class="eyebrow">OPTIONAL</span>
+      <h2>Let a model phrase the answer</h2>
+      <p class="hint">The classifier decides the band, code and confidence. A model can only reword the answer for the call. Left blank, the agent speaks grounded templates, and nothing leaves this page.</p>
+      <label>Base URL<input id="s-base" placeholder="https://api.openai.com/v1" autocomplete="off" /></label>
+      <label>Model<input id="s-model" placeholder="gpt-4o-mini" autocomplete="off" /></label>
+      <label>API key<input id="s-key" type="password" placeholder="stored only in this browser" autocomplete="off" /></label>
+      <div class="sheet-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="save" class="send" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
