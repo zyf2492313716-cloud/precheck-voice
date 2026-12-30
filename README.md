@@ -8,7 +8,7 @@ Built for the **Twilio Voice AI Hackathon** — Track 1: The Voice AI Agent.
 - Twilio phone line: not provisioned yet; Twilio signup is waiting on mobile verification
 - Demo video: https://youtu.be/GkhTjYapJYI
 
-> Current status (2026-12-31): the browser agent, ConversationRelay server and demo are complete. Twilio account verification is still pending, so there is no public Twilio number and the Devpost project has not been created. The `<Gather>` Twilio Function in this repo is a local trial fallback only, not the hackathon voice path.
+> Current status (2026-12-31): the browser agent, ConversationRelay server, Twilio Function and demo are built. Twilio account verification is still pending, so there is no public Twilio number and the Devpost project has not been created. The phone path in this repo is ConversationRelay only; there is no `<Gather>` fallback.
 
 ![PreCheck Voice answering an ECG patch description](docs/screenshots/ecg-brief.png)
 
@@ -46,14 +46,15 @@ Caller ── browser ───▶ GitHub Pages (web/)
                             ▼
                  optional OpenAI-compatible LLM (phrasing only)
 
-The local `<Gather input="speech">` Twilio Function in `twilio/functions/voice.js` is kept only as a fallback for a trial account while developing. It is not the architecture this submission should use.
+`twilio/functions/voice.js` is a Twilio Serverless Function that returns the same `<Connect><ConversationRelay>` TwiML from `RELAY_WS_URL`; it never uses `<Gather>`. The deterministic turn logic lives in `twilio/functions/_agent.js` and is shared by both entry points.
 
 | Path | What it is |
 | --- | --- |
 | `web/` | Static browser agent (GitHub Pages) |
 | `web/classifier.js`, `web/catalog.json` | Rule engine and catalogue snapshot |
 | `web/agent.js` | Conversation state, reclassification, contextual answers, optional LLM phrasing |
-| `twilio/functions/voice.js` | Trial-only `<Gather>` fallback webhook; shares the classifier and wording |
+| `twilio/functions/voice.js` | Twilio Function returning `<Connect><ConversationRelay>` TwiML from `RELAY_WS_URL` |
+| `twilio/functions/_agent.js` | Deterministic turn logic shared by the Function and the relay server |
 | `server/conversation-relay.mjs` | ConversationRelay server: `/twiml`, WebSocket `/ws`, optional LLM paraphrase |
 | `scripts/build_twilio.mjs` | Converts the shared classifier into the CommonJS module Twilio Functions load |
 
@@ -63,7 +64,19 @@ The local `<Gather input="speech">` Twilio Function in `twilio/functions/voice.j
 npm start                      # http://127.0.0.1:8123
 npm run test:agent             # multi-turn script, no browser needed
 npm run build:twilio           # creates twilio/functions/_classifier.js and _catalog.json
+npm test                       # browser agent turns + relay logic + TwiML tests
 ```
+
+To exercise the relay server without a phone:
+
+```bash
+cd server && npm install
+PORT=8799 PUBLIC_HOST=localhost:8799 node conversation-relay.mjs
+# health: http://127.0.0.1:8799/health    TwiML: POST http://127.0.0.1:8799/twiml
+# WebSocket: ws://127.0.0.1:8799/ws (send {"type":"setup"} then {"type":"prompt","voicePrompt":"..."})
+```
+
+On 2026-12-31 a local WebSocket client sent the ConversationRelay `setup` and `prompt` messages through this server: the greeting arrived, "a smart massage gun" returned outside medical-device scope, adding an ECG algorithm returned Class Two with catalogue 07-03-01, and "What do I file first?" returned the dossier list. The TwiML endpoint returned `<Connect><ConversationRelay url="wss://localhost:8799/ws" .../></Connect>`.
 
 Browser voice input needs Chrome or Edge; typing works in any browser. Speech synthesis is optional and can be switched off with "Speak replies".
 
@@ -72,10 +85,10 @@ Browser voice input needs Chrome or Edge; typing works in any browser. Speech sy
 1. Create a Twilio account with Voice and a number that supports ConversationRelay.
 2. Build the shared classifier bundle: `npm run build:twilio`.
 3. Deploy `server/` to a public HTTPS host that supports WebSockets (it needs a public `PUBLIC_HOST`, for example `precheck.example.com`). Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` if you want the optional LLM paraphrase; the grounded template is used when they are absent.
-4. Point the number's **A call comes in** webhook at `https://<public-host>/twiml` (HTTP POST).
+4. Point the number's **A call comes in** webhook at `https://<public-host>/twiml` (HTTP POST). If you deploy the Twilio Function instead, set `RELAY_WS_URL=wss://<public-host>/ws` and point the number at the Function.
 5. Call the number. Twilio connects to `wss://<public-host>/ws` and sends `prompt` messages; the server answers with text tokens.
 
-**Trial note.** Twilio trial accounts cannot use ConversationRelay. The `<Gather input="speech">` function in `twilio/functions/voice.js` is a local trial fallback for checking the classifier and wording, not the submission architecture. `npm run test` exercises the browser agent and the relay turn logic without a Twilio account.
+**Trial note.** Twilio trial accounts cannot use ConversationRelay. This repo has no `<Gather>` fallback; the local relay protocol run and unit tests verify the code up to the Twilio edge, but a real phone call requires a paid account and a number.
 
 ## Disclosure and limits
 

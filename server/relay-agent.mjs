@@ -6,7 +6,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { _answerFor: answerFor } = require("../twilio/functions/voice.js");
+const { answerFor } = require("../twilio/functions/_agent.js");
 
 export const DISCLAIMER = "This is a first pass, not a regulatory opinion.";
 

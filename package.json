@@ -8,7 +8,7 @@
     "start": "python3 -m http.server 8123 --directory web",
     "build:twilio": "node scripts/build_twilio.mjs",
     "test:agent": "node scripts/test_agent.mjs",
-    "test:relay": "node --test tests/relay-agent.test.mjs",
+    "test:relay": "node --test tests/relay-agent.test.mjs tests/twilio-voice.test.mjs",
     "test": "npm run test:agent && npm run test:relay"
   }
 }
